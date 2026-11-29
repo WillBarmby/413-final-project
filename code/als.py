@@ -9,7 +9,19 @@ rng = np.random.default_rng(seed=42)
 train_data = pd.read_parquet("data/train.parquet")
 
 
-def run_als(data, m, n, iterations=10, f=50, alpha=40.0, eps=1, lambda_=0.1):
+def run_als(
+    data,
+    m,
+    n,
+    iterations=10,
+    f=50,
+    alpha=40.0,
+    eps=1,
+    lambda_=0.1,
+    X_path="data/X.npy",
+    Y_path="data/Y.npy",
+    R_path="data/R.npz",
+):
     R = csr_array((data["plays"], (data["u"], data["i"])), shape=(m, n))
     Y = rng.normal(scale=0.01, size=(n, f))  # item latent factors
     X = np.zeros((m, f))  # user latent factors
@@ -72,6 +84,9 @@ def run_als(data, m, n, iterations=10, f=50, alpha=40.0, eps=1, lambda_=0.1):
             break
         print(f"Change in X: {dX:.6f}, Change in Y: {dY:.6f}")
         print(f"Time for iteration {k + 1}: {time.time() - t0:.2f} seconds")
+    np.save(X_path, X)
+    np.save(Y_path, Y)
+    save_npz(R_path, R)
     return X, Y, R
 
 

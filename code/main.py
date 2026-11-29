@@ -25,7 +25,7 @@ def run_all_recommends(m, X, Y, R, R_test, top_n=10):
     pop_mean = np.mean(pop_recalls)
     print(f"ALS Recall of {top_n}: {als_mean:.4f}")
     print(f"Popularity Recall of {top_n}: {pop_mean:.4f}")
-    return als_mean, pop_mean
+    return {"als": als_mean, "popularity": pop_mean}
 
 
 def als_recommends(
