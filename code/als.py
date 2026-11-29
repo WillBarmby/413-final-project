@@ -5,9 +5,6 @@ import pandas as pd
 from scipy.linalg import solve
 from scipy.sparse import csr_array, save_npz
 
-rng = np.random.default_rng(seed=42)
-train_data = pd.read_parquet("data/train.parquet")
-
 
 def run_als(
     data,
@@ -18,10 +15,11 @@ def run_als(
     alpha=40.0,
     eps=1,
     lambda_=0.1,
-    X_path="data/X.npy",
-    Y_path="data/Y.npy",
-    R_path="data/R.npz",
+    seed=42,
 ):
+    # Seeding here (not at module level) gives every call the same starting Y
+    # for a given f, so runs with different f or lambda are comparable.
+    rng = np.random.default_rng(seed=seed)
     R = csr_array((data["plays"], (data["u"], data["i"])), shape=(m, n))
     Y = rng.normal(scale=0.01, size=(n, f))  # item latent factors
     X = np.zeros((m, f))  # user latent factors
@@ -58,8 +56,8 @@ def run_als(
             b = Y_u.T @ c  # This computes the right-hand side of the equation
             X[u] = solve(
                 A, b, assume_a="pos"
-            )  #  We know that A is positive definite because it is a sum of positive definite matrices,
-            # so we can use the Cholesky decomposition to solve the system efficiently
+            )  #  YtY and Y_u^T D Y_u are positive semidefinite (D >= 0), and adding lambda*I
+            # with lambda > 0 makes A positive definite, so we can use the Cholesky decomposition
             # this way, we avoid calculating the inverse of A, which is computationally expensive and numerically unstable
 
         XtX = (
@@ -84,13 +82,14 @@ def run_als(
             break
         print(f"Change in X: {dX:.6f}, Change in Y: {dY:.6f}")
         print(f"Time for iteration {k + 1}: {time.time() - t0:.2f} seconds")
-    np.save(X_path, X)
-    np.save(Y_path, Y)
-    save_npz(R_path, R)
+    # No saving in here: each caller picks its own file names, so a subset run
+    # can never overwrite the full-data model.
     return X, Y, R
 
 
 if __name__ == "__main__":
+    # Loaded here, not at module level, so importing run_als doesn't read the full 85 MB file.
+    train_data = pd.read_parquet("data/train.parquet")
     m, n = train_data["u"].max() + 1, train_data["i"].max() + 1
     X, Y, R = run_als(
         train_data, m, n, iterations=40, f=50, alpha=40.0, eps=1, lambda_=0.1
