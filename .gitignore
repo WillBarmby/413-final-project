@@ -1,6 +1,7 @@
 # Project Specific
 docs/
 data/
+instructions/
 
 # Python bytecode and caches
 __pycache__/
