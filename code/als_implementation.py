@@ -6,10 +6,14 @@ from scipy.linalg import solve
 from scipy.sparse import csr_array, save_npz
 
 
+# code that builds the matrix R
+def build_matrix(data, m, n):
+    return csr_array((data["plays"], (data["u"], data["i"])), shape=(m, n))
+
+
+# My Alternating Least Squares implementation
 def run_als(
-    data,
-    m,
-    n,
+    R,
     iterations=10,
     f=50,
     alpha=40.0,
@@ -17,16 +21,16 @@ def run_als(
     lambda_=0.1,
     seed=42,
 ):
+    m, n = R.shape
     # Seeding here (not at module level) gives every call the same starting Y
     # for a given f, so runs with different f or lambda are comparable.
     rng = np.random.default_rng(seed=seed)
-    R = csr_array((data["plays"], (data["u"], data["i"])), shape=(m, n))
     Y = rng.normal(scale=0.01, size=(n, f))  # item latent factors
     X = np.zeros((m, f))  # user latent factors
     Rt = (
         R.T.tocsr()
     )  # This transposes the sparse matrix R and converts it to CSR format for efficient row slicing.
-    # Was later in the code but brought out for efficieny.
+    # Was later in the code but brought out for efficiency.
     for k in range(iterations):  # number of iterations
         t0 = time.time()
         X_old, Y_old = X.copy(), Y.copy()
@@ -77,23 +81,22 @@ def run_als(
         print(f"Iteration {k + 1} complete")
         dX = np.linalg.norm(X - X_old) / np.linalg.norm(X)
         dY = np.linalg.norm(Y - Y_old) / np.linalg.norm(Y)
-        if max(dX, dY) < 0.01:
-            print(f"converged after {k+1} sweeps")
-            break
         print(f"Change in X: {dX:.6f}, Change in Y: {dY:.6f}")
         print(f"Time for iteration {k + 1}: {time.time() - t0:.2f} seconds")
     # No saving in here: each caller picks its own file names, so a subset run
     # can never overwrite the full-data model.
-    return X, Y, R
+    return (
+        X,
+        Y,
+    )
 
 
 if __name__ == "__main__":
     # Loaded here, not at module level, so importing run_als doesn't read the full 85 MB file.
     train_data = pd.read_parquet("data/train.parquet")
     m, n = train_data["u"].max() + 1, train_data["i"].max() + 1
-    X, Y, R = run_als(
-        train_data, m, n, iterations=40, f=50, alpha=40.0, eps=1, lambda_=0.1
-    )
+    R = build_matrix(train_data, m, n)
+    save_npz("data/R.npz", R)
+    X, Y = run_als(R, iterations=40, f=50, alpha=40.0, eps=1, lambda_=0.1)
     np.save("data/X.npy", X)
     np.save("data/Y.npy", Y)
-    save_npz("data/R.npz", R)
