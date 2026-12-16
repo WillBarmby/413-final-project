@@ -227,7 +227,7 @@ I employed the same percentile ranking metric as Hu et al in order to score my m
   \overline{rank} = \displaystyle \frac{\sum_{u,i}r_{ui}\cdot {rank_{u,i}}}{\sum_{u,i}r_{ui}}
 \end{equation}
 $rank_{u,i}$ is the percentile of the model's predicted preference of $u$ for  item $i$, where lower is better. Weighting by the number of observations means that a model is punished for ranking an item the user interacted with a lot lower. A random model would have $\overline{rank} \approx 50\%$, so any model with  $\overline{rank} < 50\%$ is beating random chance.
-\todo{Will: the code (utils.percentile_rank) ranks each test item only among artists the user did NOT listen to in training, and splits ties evenly. State this; it differs from ranking against all items.}
+\todo{Will: the code (\texttt{percentile\_rank} in utils.py) ranks each test item only among artists the user did NOT listen to in training, and splits ties evenly. State this; it differs from ranking against all items.}
 
 \section{Evaluation and Results} \label{sec:eval_results}
 \subsection{Final Specification}
