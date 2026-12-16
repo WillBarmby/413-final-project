@@ -175,8 +175,11 @@ Thus one iteration of ALS is linear in the data. This is a fairly impressive con
 
 \section{Methodology}
 Now that the underlying math is clear, I will describe how I implemented a latent factor model using ALS in Python. All programs were run on my 2025 M4 Macbook Air, with 10 cores and 32 gigabytes of RAM. To the best of my recollection all of the data displayed below were collected while my laptop was plugged in; earlier in my research I noticed a timing discrepancy between runs where my computer was plugged in and runs where it was not, so I did my best to be consistent. 
+My implementation of ALS is listed in \cref{app:impl}. The rest of my code, including the popularity and neighborhood models, is on GitHub \parencite{Barmby2026}.
+
 \subsection{Data Cleaning}
 Beginning with the download from \cite{celma2010lastfm360k}, I removed any artists with fewer than 20 listeners, then removed any listeners with fewer than 10 artists. Artists with very few listeners were unlikely to be recommended to anyone anyway, and predictions for users with a low artist-count would be substantially poorer for collaborative filtering models. After cleaning, roughly 95\% of user-artist pairs remained from the initial dataset, while the number of artists shrank from ~293,000 to ~46,000. This represents a large improvement in efficiency for relatively little predictive cost. I then split the data into a training and test split, withholding $20\%$ of the rows for each user for testing. No method of splitting the data into testing and training would have been perfect but this struck me as reasonable. \todo{I assume I should tighten wording}
+\todo{Will: the cleaning filters are applied once, not iterated, so after cleaning the least-heard artist still has 18 listeners (not 20). Adjust the wording if you want it exact.}
 \subsection{Parameter Tuning}  \label{sec:param_tuning}
 I tuned the parameters $\alpha$, $\epsilon$, and $\lambda$ by random search. For each trial I drew every parameter log-uniformly from the ranges in \cref{tab:search-ranges} (so its base-10 logarithm is uniform), and ran my ALS implementation on the resulting set. Had any sweep shown the best value to be on the end of one of my ranges, I would have expanded the range. I held the number of latent factors $f$ constant at $50$ for tuning, and limited each run to $15$ iterations for the sake of time. I monitored the relative change 
 $\|X^{k}-X^{k-1}\|_F/\|X^{k}\|_F$, likewise for $Y^k$. By iteration 15 \todo{text}
@@ -204,17 +207,29 @@ I compared these on a validation split carved out of the training data, leaving 
 
 Having tuned my values for $\alpha$, $\lambda$, and $\epsilon$, I trained and tested my latent factor model on the following set of values for $f$: $\{1, 2, 5, 10, 20, 50, 100, 150, 200\}$. 
 These runs were done on the full test/training split, since f values can be more sensitive to more data. The consequence of this is a modest amount of leakage, but the results shown in Figure \ref{fig:factors} are dramatic enough to suggest that I would have found $f = 50$ to be optimal from a large subset of the training set as well. 
+\todo{Will: the lambda sweep (Figure \ref{fig:lambda-factors}) is also scored on the test set, not just the f sweep. Say so here.}
 
-\section{Evaluation and Results} \label{sec:eval_results}
-My implementation of ALS is listed in \cref{app:impl}. The rest of my code, including the popularity and neighborhood models, is on GitHub \parencite{Barmby2026}.
+\subsection{Comparison Models}
+Following \textcite{4781121}, I select two models for comparison with my latent factor model. The first scores based on mere popularity. It recommends the same ordering of artists to every user based on the number of listeners each artist had in the training data. 
 
+The second comparison is what \citeauthor{4781121} call a neighborhood based model, similar in spirit to a k-nearest neighbors model but adjusted for this use case. Every user's observations (play counts) for an item $i$ are stored into a vector $r_i \in \mathbb{R}^m$. Then each item's $i$ similarity to every other item $j$ is calculated using cosine-similarity (i.e the angle between vectors) with the familiar formula 
+\begin{equation}
+  s_{ij} = \frac{r_i^Tr_j}{||r_i|| \cdot ||r_j||}
+\end{equation}
+The model's prediction for user $u$ liking item $i$ is then given by
+\begin{equation}
+  \hat p_{ui} = \sum_{j}s_{ij}r_{uj}
+\end{equation}
+
+\subsection{Evaluation Metric}
 I employed the same percentile ranking metric as Hu et al in order to score my model:
 \begin{equation}
   \overline{rank} = \displaystyle \frac{\sum_{u,i}r_{ui}\cdot {rank_{u,i}}}{\sum_{u,i}r_{ui}}
 \end{equation}
 $rank_{u,i}$ is the percentile of the model's predicted preference of $u$ for  item $i$, where lower is better. Weighting by the number of observations means that a model is punished for ranking an item the user interacted with a lot lower. A random model would have $\overline{rank} \approx 50\%$, so any model with  $\overline{rank} < 50\%$ is beating random chance.
+\todo{Will: the code (utils.percentile_rank) ranks each test item only among artists the user did NOT listen to in training, and splits ties evenly. State this; it differs from ranking against all items.}
 
-
+\section{Evaluation and Results} \label{sec:eval_results}
 \subsection{Final Specification}
 The best set of parameter values from tuning were:
 \begin{table}[htbp]
@@ -234,46 +249,7 @@ The best set of parameter values from tuning were:
   \label{tab:final-params}
 \end{table}
 As shown in \cref{tab:models}, these parameters gave a model with an expected percentile rank of 1.21\% on the test set. The next two best performing models \todo{Will: finish this sentence}
-\todo{AI: change this to lay flat (flip) unless that looks wonky}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.8\linewidth]{../results/figures/lambda_factor_results.png}
-  \caption{Expected percentile rank by number of latent factors, for each value of $\lambda$.}
-  \label{fig:lambda-factors}
-\end{figure}
-\subsection{$\lambda$}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.8\linewidth]{../results/figures/factor_results.png}
-  \caption{Expected percentile rank by number of latent factors.}
-  \label{fig:factors}
-\end{figure}
-
-
-\subsection{Comparison Models}
-Following \textcite{4781121}, I select two models for comparison with my latent factor model. The first scores based on mere popularity. It recommends the same ordering of artists to every user based on the number of listeners each artist had in the training data. 
-
-The second comparison is what \citeauthor{4781121} call a neighborhood based model, similar in spirit to a k-nearest neighbors model but adjusted for this use case. Every user's observations (play counts) for an item $i$ are stored into a vector $r_i \in \mathbb{R}^m$. Then each item's $i$ similarity to every other item $j$ is calculated using cosine-similarity (i.e the angle between vectors) with the familiar formula 
-\begin{equation}
-  s_{ij} = \frac{r_i^Tr_j}{||r_i|| \cdot ||r_j||}
-\end{equation}
-The model's prediction for user $u$ liking item $i$ is then given by
-\begin{equation}
-  \hat p_{ui} = \sum_{j}s_{ij}r_{uj}
-\end{equation}
-The primary reason not to use this model is the sheer amount of time it takes to generate predictions. \Cref{fig:timing} compares the time each model took to fit and to be evaluated on the test set.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.85\linewidth]{../results/figures/model_timing.png}
-  \caption{Fit and evaluation time by model on the full training and test data (log scale). Evaluation time includes scoring every item for every test user and computing the percentile rank, so the popularity model's 228 seconds is the ranking overhead shared by all three models.}
-  \label{fig:timing}
-\end{figure}
-
-\subsection{Comparison to Hu et al}
-Table \ref{tab:models} details the performance of each model I ran on my test set. \textcite{4781121}'s results are in Table \ref{tab:models-paper}. These results are not directly comparable for a few reasons: The nature of their dataset allows them to split between training and testing temporally, i.e. they predict the cleaner 
 \begin{table}[htbp]
   \raggedright
   \begin{tabular}{lcc}
@@ -289,6 +265,39 @@ Table \ref{tab:models} details the performance of each model I ran on my test se
   \label{tab:models}
 \end{table}
 
+\subsection{Number of Latent Factors}
+\todo{Will: add 1-2 sentences introducing Figure \ref{fig:factors} (what is plotted, which parameters, test set). Interpretation goes in the Discussion.}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{../results/figures/factor_results.png}
+  \caption{Expected percentile rank by number of latent factors.}
+  \label{fig:factors}
+\end{figure}
+
+\subsection{$\lambda$}
+\todo{AI: change this to lay flat (flip) unless that looks wonky}
+\todo{Will: add 1-2 sentences introducing Figure \ref{fig:lambda-factors} (which lambda values, how they were chosen). Interpretation goes in the Discussion.}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{../results/figures/lambda_factor_results.png}
+  \caption{Expected percentile rank by number of latent factors, for each value of $\lambda$.}
+  \label{fig:lambda-factors}
+\end{figure}
+
+\subsection{Runtime}
+The primary reason not to use this model is the sheer amount of time it takes to generate predictions. \Cref{fig:timing} compares the time each model took to fit and to be evaluated on the test set.
+\todo{Will: here, just report the times; the argument that the neighborhood model is impractical belongs in the Discussion.}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{../results/figures/model_timing.png}
+  \caption{Fit and evaluation time by model on the full training and test data (log scale). Evaluation time includes scoring every item for every test user and computing the percentile rank, so the popularity model's 228 seconds is the ranking overhead shared by all three models.}
+  \label{fig:timing}
+\end{figure}
+
+\subsection{Comparison to Hu et al}
+Table \ref{tab:models} details the performance of each model I ran on my test set. \textcite{4781121}'s results are in Table \ref{tab:models-paper}. These results are not directly comparable for a few reasons: The nature of their dataset allows them to split between training and testing temporally, i.e. they predict the cleaner 
 \begin{table}[htbp]
   \raggedright
   \begin{tabular}{lcc}
