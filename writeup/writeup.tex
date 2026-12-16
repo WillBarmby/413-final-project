@@ -24,7 +24,6 @@
 \newtheorem{prop}{Proposition}
 \begin{document}
 \maketitle
-\listoftodos
 \clearpage
 \section{Introduction}
 Recommendation systems abound in modern digital life. Whether you shop for pencils on Amazon, let YouTube autoplay take over after watching the latest 3Blue1Brown video, or scroll GoodReads to find an engaging math textbook, a recommendation algorithm sits ready to suggest your next great consumable. There are many different kinds of recommendation algorithms, but they all face the same problem: how to deliver quality recommendations efficiently at scale. Interested in exploring a model with some bearing on the topics we have covered in class, I selected the well-cited paper "Collaborative Filtering for Implicit Feedback Datasets" by Hu, Koren, and Volinsky, for further exploration. 
@@ -33,19 +32,16 @@ To fully understand their setup, I asked: 1. What methods do they employ to gene
 
 \section{Background}
 
-The quality of a recommender turns in large part on the quality of its input data, which often take the form of feedback from the user who is being served recommendations by the algorithm. There are two kinds of feedback a user can give about an item they have used or consumed: explicit or implicit. Feedback is explicit whenever user affirmatively expresses their preference for an item: e.g. liking a video on YouTube, rating a product on Amazon five stars, etc. In contrast, implicit feedback must be collected by observing a user's behavior, e.g. a user watching a tv show several times (as in \parencite{4781121}). This behavior \textit{implies} that a user enjoys a show, but the user has not explicitly affirmed that they do. Before \textcite{4781121}, the recommendation algorithm literature primarily focused on explicit feedback algorithms such as Netflix's .... \todo{find this text}. However implicit feedback is clearly much more ubiquitous, since users are often reticent to affirmatively approve or disapprove of a product. No matter how hard companies try, I for one nearly always skip the "how did we do?" questionnaires on digital products I consume, and  I have never to my best recollection logged a review on Amazon, despite enjoying many Amazon purchases. Additionally, since implicit feedback is inferred from user behavior it merely requires user-observation, which is fairly straightforward in digital recommendation contexts. 
+The quality of a recommender turns in large part on the quality of its input data, which often take the form of feedback from the user who is being served recommendations by the algorithm. There are two kinds of feedback a user can give about an item they have used or consumed: explicit or implicit. Feedback is explicit whenever user affirmatively expresses their preference for an item: e.g. liking a video on YouTube, rating a product on Amazon five stars, etc. In contrast, implicit feedback must be collected by observing a user's behavior, e.g. a user watching a tv show several times (as in \parencite{4781121}). This behavior \textit{implies} that a user enjoys a show, but the user has not explicitly affirmed that they do. Before \textcite{4781121}, the recommendation algorithm literature primarily focused on explicit feedback algorithms. However implicit feedback is clearly much more ubiquitous, since users are often reticent to affirmatively approve or disapprove of a product. No matter how hard companies try, I for one nearly always skip the "how did we do?" questionnaires on digital products I consume, and  I have never to my best recollection logged a review on Amazon, despite enjoying many Amazon purchases. Additionally, since implicit feedback is inferred from user behavior it merely requires user-observation, which is fairly straightforward in digital recommendation contexts. 
 
-Implicit feedback is not without its difficulties, though; \cite{4781121} present four. First, \todo{list 4 difficulties with IF}
-\begin{enumerate}
-  \item is the absence of a listen evidence that a user did not like an artist or that they merely had not encountered the artist?
-\end{enumerate}
+Implicit feedback is not without its difficulties, though. Perhaps the most troublesome is the absence of a clear implicit indicator that a user does not like an item. With my data the question is: is the fact that a user has not listend to an artist evidence that they do not like that artist or that they merely have not encountered thatt artist?
 
-It is now clear what is meant by implicit feedback—what of "collaborative filtering?" Collaborative filtering (CF) approaches use user-item interaction information from multiple and items at once to determine predictions for any given user. As suggested by the title of \citeauthor{4781121}'s paper, theirs is one such model. This is in contrast to a content-based recommendation approach, wherein certain facts about a user and/or item determine what item recommendations the user receives. The introduction of a new user highlights the distinction between the two approaches: provided you have some information about the user, a content-based approach would instantly be able to make recommendations to the user. In contrast a CF model would need several user-item interactions specific to this new user before it would be able to generate predictions for them. CF models make up for this by being more accurate in general, but the tradeoffs between the two approaches are real and circumstance dependent. In this paper, following \citeauthor{4781121}, I restrict my analysis to a version of their CF model as well as one of their comparison CF models (along with a popularity-based benchmark).
+Now that is it clear what is meant by implicit feedback, I turn to the first part of \citeauthor{4781121}'s title. "Collaborative filtering" (CF) approaches use user-item interaction information from multiple users and items at once to determine predictions for any given user. As suggested by the title of \citeauthor{4781121}'s paper, theirs is one such model. This is in contrast to a content-based recommendation approach, wherein certain facts about a user and/or item determine what item recommendations the user receives. The introduction of a new user highlights the distinction between the two approaches: provided you have some information about the user, a content-based approach would instantly be able to make recommendations to the user. In contrast a CF model would need several user-item interactions specific to this new user before it would be able to generate predictions for them. CF models make up for this by being more accurate in general, but the tradeoffs between the two approaches are real and circumstance dependent. In this paper, following \citeauthor{4781121}, I restrict my analysis to a version of their CF model as well as one of their comparison CF models (along with a popularity-based benchmark).
 \section{Mathematical Core}
 My model falls within a subset of CF models: latent factor models. 
 These assume that every user's taste and every item's qualities can be described by $f \in \mathbb{N}$ latent (nonexplicit) factors. In my paper a user is a listener and an item is a music artist, so an example factor might be the "pop-iness" of an artist's style. However, it is important to note that the factors are determined inside the model and never assigned any particular meaning. 
 
-Let $m$ be the number of users and $n$ the number of items. My model takes in a matrix $R \in \mathbb{R}^{m \times n}$, where $R_{ui}$ is the number of times we observe user $u$ interacting with item $i$, i.e. the number of times $u$ played $i$.  How should these observations be interpreted to model user-item preferences? Because of the no-negative feedback issue explained above \todo{don't forgor to explain},\citeauthor{4781121} suggest parsing each user-item observation count into two separate measures: preference and confidence, i.e., whether or not the $u$ likes $i$, and how confident the model is in this prediction. 
+Let $m$ be the number of users and $n$ the number of items. My model takes in a matrix $R \in \mathbb{R}^{m \times n}$, where $R_{ui}$ is the number of times we observe user $u$ interacting with item $i$, i.e. the number of times $u$ played $i$.  How should these observations be interpreted to model user-item preferences? Because of the no-negative feedback issue explained above, \citeauthor{4781121} suggest parsing each user-item observation count into two separate measures: preference and confidence, i.e., whether or not the $u$ likes $i$, and how confident the model is in this prediction. 
 
 This setup allows us to handle the problem of inferring negative user preferences:  Rather than discard all user-item where $r_{ui} = 0$, a preference function can infer that user $u$ does not like item $i$, but a confidence function attaches the lowest possible confidence to that negative preference. The confidence function ought to have one other feature: it should be strictly increasing in its $r_{ui}$ inputs, i.e. more observations should make the model more confident in its preference.
 Following Hu et al., I select a binary preference function 
@@ -69,7 +65,8 @@ To make $x_u^T y_i$ approximate $p_{ui}$ as closely as possible, I minimize a co
 \end{equation}
 The is an adaptation of the usual least squares minimization, with two additions: Each preference's confidence weights how costly any algorithm solving for the $x$ and $y$ inputs, and the second term is included in the hopes preventing overfitting by punishing larger user- and item- factor vectors.
 
-Minimizing this cost function gives the best values for the latent factors of every user and item, but convergence to a global minimum is not given for nonconvex functions like this one. \todo{cite a source} Instead, I employ an alternating least squares method (following \citeauthor{4781121}).
+Minimizing this cost function gives the best values for the latent factors of every user and item, but it is not often reasonable to expect convergence to a global minimum is not given for nonconvex functions such as Equation \ref{eq:loss} \parencite{NIPS2000_f9d11525}. 
+Instead, I aim for convergence to a local minimum via an alternating least squares appraoch, following \citeauthor{4781121}.
 
 Observe that fixing $Y$ leaves the loss function quadratic and concave up with respect to each row of $X$, and vice versa. Thus setting the partial derivative of $L(X,Y)$ with respect to an input $x_v$ or $y_j$ will yield a minimum value of that input, holding all other inputs fixed. 
 Setting \[\frac{\partial L(X, Y^{(k)})}{\partial x_v}  = 0\] for all $v \in \{1,\dots,m\}$ and solving for each $x_v$ yields $X^{(k+1)}$. Similarly, setting
@@ -78,8 +75,7 @@ Setting \[\frac{\partial L(X, Y^{(k)})}{\partial x_v}  = 0\] for all $v \in \{1,
 \subsection{Convergence of ALS}
 It turns out that this method guarantees convergence to a stationary point, if not a global minimum.
 \begin{prop}
-  Assuming the functional forms of the values for c and p chosen in this paper, 
-  $L_k = \left\{L(X^{(k)}, Y^{(k)})\right\}_{k=1}^\infty$ \todo{Will: state the conclusion}
+  Assuming the functional forms of the values for c and p chosen in this paper, the sequence $L_k = \left\{L(X^{(k)}, Y^{(k)})\right\}_{k=1}^\infty$ converges. 
 \end{prop}
 \begin{proof}
 As noted above, $X = X^{(k+1)}$ is the optimally minimizing input of 
@@ -180,11 +176,10 @@ Now that the underlying math is clear, I will describe how I implemented a laten
 My implementation of ALS is listed in \cref{app:impl}. The rest of my code, including the popularity and neighborhood models, is on GitHub \parencite{Barmby2026}.
 
 \subsection{Data Cleaning}
-Beginning with the download from \cite{celma2010lastfm360k}, I removed any artists with fewer than 20 listeners, then removed any listeners with fewer than 10 artists. Artists with very few listeners were unlikely to be recommended to anyone anyway, and predictions for users with a low artist-count would be substantially poorer for collaborative filtering models. After cleaning, roughly 95\% of user-artist pairs remained from the initial dataset, while the number of artists shrank from ~293,000 to ~46,000. This represents a large improvement in efficiency for relatively little predictive cost. I then split the data into a training and test split, withholding $20\%$ of the rows for each user for testing. No method of splitting the data into testing and training would have been perfect but this struck me as reasonable. \todo{I assume I should tighten wording}
-\todo{Will: the cleaning filters are applied once, not iterated, so after cleaning the least-heard artist still has 18 listeners (not 20). Adjust the wording if you want it exact.}
+Beginning with the download from \cite{celma2010lastfm360k}, I removed any artists with fewer than 20 listeners, then removed any listeners with fewer than 10 artists, in that order. Artists with very few listeners were unlikely to be recommended to anyone anyway, and predictions for users with a low artist-count would be substantially poorer for collaborative filtering models. After cleaning, roughly 95\% of user-artist pairs remained from the initial dataset, while the number of artists shrank from ~293,000 to ~46,000. This represents a large improvement in efficiency for relatively little predictive cost. I then split the data into a training and test split, withholding $20\%$ of the rows for each user for testing. No method of splitting the data into testing and training would have been perfect but this struck me as reasonable.
 \subsection{Parameter Tuning}  \label{sec:param_tuning}
 I tuned the parameters $\alpha$, $\epsilon$, and $\lambda$ by random search. For each trial I drew every parameter log-uniformly from the ranges in \cref{tab:search-ranges} (so its base-10 logarithm is uniform), and ran my ALS implementation on the resulting set. Had any sweep shown the best value to be on the end of one of my ranges, I would have expanded the range. I held the number of latent factors $f$ constant at $50$ for tuning, and limited each run to $15$ iterations for the sake of time. I monitored the relative change 
-$\|X^{k}-X^{k-1}\|_F/\|X^{k}\|_F$, likewise for $Y^k$. By iteration 15 \todo{text}
+$\|X^{k}-X^{k-1}\|_F/\|X^{k}\|_F$, likewise for $Y^k$. By iteration 15, the relative changes had typically dropped to less than .05. 
 
 To maintain a clean separation between my final test results and tuning, I sampled my data for tuning from the training data, leaving the test untouched. In order to process 35 sweeps efficiently I restricted the data to $20\%$ of the training-users, and tested on an $80/20$ split within that subset. To make up for this time tradeoff, I selected the best (according to my scoring metric below) 3 sets of parameters values from the list of 35 and trained/tested them on and $80/20$ split of the training data (again leaving the final testing data alone).
 I initially ran 20 seeded random sweeps, but the generated values for $\lambda$ fell only within the lower region of the range I had set. As a consequence I ran 15 more sweeps with a different random seed, and I restricted $\lambda$ to the higher part of my initial range concentrated the ranges for $\alpha$ and $\epsilon$ had done better on the first 20 sweeps.
@@ -208,8 +203,7 @@ I compared these on a validation split carved out of the training data, leaving 
 \subsection{f values}
 
 Having tuned my values for $\alpha$, $\lambda$, and $\epsilon$, I trained and tested my latent factor model on the following set of values for $f$: $\{1, 2, 5, 10, 20, 50, 100, 150, 200\}$. 
-These runs were done on the full test/training split, since f values can be more sensitive to more data. The consequence of this is a modest amount of leakage, but the results shown in Figure \ref{fig:factors} are dramatic enough to suggest that I would have found $f = 50$ to be optimal from a large subset of the training set as well. 
-\todo{Will: the lambda sweep (Figure \ref{fig:lambda-factors}) is also scored on the test set, not just the f sweep. Say so here.}
+These runs were done on the full test/training split, since f values can be more sensitive to more data. The consequence of this is a modest amount of leakage, but the results shown in Figure \ref{fig:factors} are dramatic enough to suggest that I would have found $f = 50$ to be optimal from a large subset of the training set as well. The sweep of $\lambda$ values was also conducted on the full data, but that was without any intention to change $\lambda$.
 
 \subsection{Comparison Models}
 Following \textcite{4781121}, I select two models for comparison with my latent factor model. The first scores based on mere popularity. It recommends the same ordering of artists to every user based on the number of listeners each artist had in the training data. 
@@ -228,8 +222,7 @@ I employed the same percentile ranking metric as Hu et al in order to score my m
 \begin{equation}
   \overline{rank} = \displaystyle \frac{\sum_{u,i}r_{ui}\cdot {rank_{u,i}}}{\sum_{u,i}r_{ui}}
 \end{equation}
-$rank_{u,i}$ is the percentile of the model's predicted preference of $u$ for  item $i$, where lower is better. Weighting by the number of observations means that a model is punished for ranking an item the user interacted with a lot lower. A random model would have $\overline{rank} \approx 50\%$, so any model with  $\overline{rank} < 50\%$ is beating random chance.
-\todo{Will: the code (\texttt{percentile\_rank} in utils.py) ranks each test item only among artists the user did NOT listen to in training, and splits ties evenly. State this; it differs from ranking against all items.}
+$rank_{u,i}$ is the percentile of the model's predicted preference of $u$ for  item $i$, where lower is better. Weighting by the number of observations means that a model is punished for ranking an item the user interacted with a lot lower. A random model would have $\overline{rank} \approx 50\%$, so any model with  $\overline{rank} < 50\%$ is beating random chance. I removed all of the artists that training showed that they had already listened to, for each user. I split ties evenly.
 
 \section{Evaluation and Results} \label{sec:eval_results}
 \subsection{Final Specification}
@@ -265,7 +258,7 @@ The best set of parameter values from tuning were:
   \caption{The three parameter sets carried into the full-data validation round ($f = 50$, 15 iterations). Validation rank is expected percentile rank on a held-out 20\% of the full training data.}
   \label{tab:finalists}
 \end{table}
-As shown in \cref{tab:models}, these parameters gave a model with an expected percentile rank of 1.21\% on the test set. The next two best performing models \todo{Will: finish this sentence}
+As shown in \cref{tab:models}, these parameters gave a model with an expected percentile rank of $1.21\%$ on the test set. On the validation set these parameters scored $1.44\%$, with the next two best performing models scoring $1.443\%$ and $1.484\%$, as seen in \ref{tab:finalists}.
 
 \begin{table}[htbp]
   \raggedright
@@ -283,7 +276,7 @@ As shown in \cref{tab:models}, these parameters gave a model with an expected pe
 \end{table}
 
 \subsection{Number of Latent Factors}
-\todo{Will: add 1-2 sentences introducing Figure \ref{fig:factors} (what is plotted, which parameters, test set). Interpretation goes in the Discussion.}
+Figure \ref{fig:factors} plots how well the tuned parameters from above score on the test data with different numbers of latent factors. The uptick after 50 is an indication that the model began overfitting on the training set. 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.8\linewidth]{../results/figures/factor_results.png}
@@ -292,9 +285,8 @@ As shown in \cref{tab:models}, these parameters gave a model with an expected pe
 \end{figure}
 
 \subsection{$\lambda$}
-\todo{AI: change this to lay flat (flip) unless that looks wonky}
-\todo{Will: add 1-2 sentences introducing Figure \ref{fig:lambda-factors} (which lambda values, how they were chosen). Interpretation goes in the Discussion.}
 
+As a small experiment, I check to see if the overfitting observed above would dissipate with greater $\lambda$ values. I selected $5$ and $10$ times the tuned lamdbda valued in \ref{tab:final-params}. 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.8\linewidth]{../results/figures/lambda_factor_results.png}
@@ -302,16 +294,6 @@ As shown in \cref{tab:models}, these parameters gave a model with an expected pe
   \label{fig:lambda-factors}
 \end{figure}
 
-\subsection{Runtime}
-The primary reason not to use this model is the sheer amount of time it takes to generate predictions. \Cref{fig:timing} compares the time each model took to fit and to be evaluated on the test set.
-\todo{Will: here, just report the times; the argument that the neighborhood model is impractical belongs in the Discussion.}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.85\linewidth]{../results/figures/model_timing.png}
-  \caption{Fit and evaluation time by model on the full training and test data (log scale). Evaluation time includes scoring every item for every test user and computing the percentile rank, so the popularity model's 228 seconds is the ranking overhead shared by all three models.}
-  \label{fig:timing}
-\end{figure}
 
 \subsection{Comparison to Hu et al}
 Table \ref{tab:models} details the performance of each model I ran on my test set. \textcite{4781121}'s results are in Table \ref{tab:models-paper}. These results are not directly comparable for a few reasons: The nature of their dataset allows them to split between training and testing temporally, i.e. they predict the cleaner 
@@ -337,7 +319,14 @@ Table \ref{tab:models} details the performance of each model I ran on my test se
 % the Last.fm API by Celma in 2008, this dataset includes the number of times 360k users
 % listened to 290k different artists Celma, 2010. For reasons I will discuss, Last.fm 360k is
 % good candidate on which to implement Hu et al.’s model, as my results in Section 5 confirm.
-\citeauthor{4781121} employ a latent factor model to make predictions that outperform a popularity-based benchmark and a CF-alternative. They cleverly designed the preference and confidence components of their model to both create a proxy for negative feedback and to create enough sparsity in the matrices used in computation to achieve a model training time that is linear in their training data. My implementation identifies similar results with some particularities to my personal setup. 
+The Last.fm dataset proved to be well-suited to the latent factor model, which earned a strong performance on the score used. As seen in Tables \ref{tab:models} and \ref{tab:models-paper}, my implementation reported significantly improved scores relative to what \citeauthor{4781121} found. This has several potential explanations. 
+
+First, The underlying data are not the same; all manner of factors might play a role in why the relationships between items are more discoverable in the music-artist context than in the tv-show context. Second, the manner in which each dataset was cleaned up differed.  Third, the test/training splits differed. Since \citeauthor{4781121} worked with user-data over time, they were able to withold the last 4 weeks of their sample for testing. In contrast, I had only user-item pairs, and so I witheld 20\% of each user's items.  They don't report what percent of their data was in fact held out for testing, and presumably different average values there would have an effect. Additionally, with a 20\% holdout split, it's possible that the distribution the number of artists a user listens to matters. For example, if the metric was easier to hit for users with a lot of items, and if my dataset had a greater number of such power-users, the latent factor model might score  better on my holdout than a similar holdout on a more evenly distributed dataset. 
+
+\section{Conclusion}
+\citeauthor{4781121} use a CF latent factor model to predict tv shows users might like to watch. I adapt their model and approach for experimentation on the Last.fm 360k dataset. I use the same clever tricks that \citeauthor{4781121} employ to take advantage of the sparsity of the matrices in my algorithm to speed up computation while preserving data important to implicit feedback recommenders (i.e., absence of interation as weak evidence of not liking an item.)
+
+A core impressive result of \citeauthor{4781121} is that their implementation is linear in its training data, while achieving better results than the explored alternative neighborhood models, in both their paper and mine. 
 \appendix
 \section{Implementation}\label{app:impl}
 My full implementation is available on GitHub \parencite{Barmby2026}. The implementations for the popularity and neighborhood models match the exposition above, with any efficiencies taken to speed up computation described in comments.  Below is the code for my alternating least squares implementation for the latent factor model. It takes as its inputs the $m$ by $n$ matrix $R$ containing the $r_{ui}$ pairs. Each step is commented for clarity: 
