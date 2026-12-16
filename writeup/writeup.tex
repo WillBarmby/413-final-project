@@ -253,16 +253,16 @@ The best set of parameter values from tuning were:
 
 \begin{table}[htbp]
   \centering
-  \begin{tabular}{lccccc}
+  \begin{tabular}{lcccc}
     \toprule
-    Trial & $\lambda$ & $\alpha$ & $\epsilon$ & Validation rank (\%) & Stage-1 rank (\%) \\
+    Trial & $\lambda$ & $\alpha$ & $\epsilon$ & Validation rank (\%) \\
     \midrule
-    30 (final) & 3.98 & 35.6 & 0.119 & 1.440 & 1.96 \\
-    21         & 47.7 & 38.6 & 0.215 & 1.443 & 1.93 \\
-    26         & 47.5 & 34.3 & 0.521 & 1.484 & 1.95 \\
+    30 (final) & 3.98 & 35.6 & 0.119 & 1.440 \\
+    21         & 47.7 & 38.6 & 0.215 & 1.443 \\
+    26         & 47.5 & 34.3 & 0.521 & 1.484 \\
     \bottomrule
   \end{tabular}
-  \caption{The three parameter sets carried into the full-data validation round ($f = 50$, 15 iterations). Validation rank is expected percentile rank on a held-out 20\% of the full training data; stage-1 rank is the score from the small-data tuning rounds.}
+  \caption{The three parameter sets carried into the full-data validation round ($f = 50$, 15 iterations). Validation rank is expected percentile rank on a held-out 20\% of the full training data.}
   \label{tab:finalists}
 \end{table}
 As shown in \cref{tab:models}, these parameters gave a model with an expected percentile rank of 1.21\% on the test set. The next two best performing models \todo{Will: finish this sentence}
