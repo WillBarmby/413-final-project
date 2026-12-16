@@ -2,7 +2,6 @@
 % !BIB program = biber
 \documentclass[12pt]{article}
 \usepackage{styling}
-\usepackage{todonotes}
 \usepackage{xcolor}
 \usepackage{listings}
 \lstset{
@@ -268,7 +267,7 @@ Figure \ref{fig:factors} plots how well the tuned parameters from above score on
 
 \subsection{$\lambda$}
 
-As a small experiment, I check to see if the overfitting observed above would dissipate with greater $\lambda$ values. I selected $5$ and $10$ times the tuned lambda value in \cref{tab:final-params}. 
+As a small experiment, I check to see if the overfitting observed above would dissipate with greater $\lambda$ values. I selected $10$, $50$, and $100$ times the tuned lambda value in \cref{tab:final-params}. 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.8\linewidth]{../results/figures/lambda_factor_results.png}
@@ -293,13 +292,6 @@ Table \ref{tab:models} details the performance of each model I ran on my test se
   \label{tab:models-paper}
 \end{table}
 \section{Discussion}
-% What methods do they employ to generate
-% recommendations? 2. How do they exploit the features of their dataset to achieve good
-% recommendations at scale? 3. Can I replicate their methods on a similar dataset and achieve
-% similar results? For replication I selected the Last.fm 360k dataset. First parsed through
-% the Last.fm API by Celma in 2008, this dataset includes the number of times 360k users
-% listened to 290k different artists Celma, 2010. For reasons I will discuss, Last.fm 360k is
-% good candidate on which to implement Hu et al.’s model, as my results in Section 5 confirm.
 The Last.fm dataset proved to be well-suited to the latent factor model, which earned a strong performance on the score used. As seen in Tables \ref{tab:models} and \ref{tab:models-paper}, my implementation reported significantly improved scores relative to what \citeauthor{4781121} found. One interesting similarity between the two performances is the relative improvement on the neighborhood model.
 
 This improvement on \citeauthor{4781121}'s results has several potential explanations.  First, the underlying data are not the same; all manner of factors might play a role in why the relationships between items are more discoverable in the music-artist context than in the tv-show context. Second, the manner in which each dataset was cleaned up differed.  Third, the test/training splits differed. Since \citeauthor{4781121} worked with user-data over time, they were able to withhold the last 4 weeks of their sample for testing. In contrast, I had only user-item pairs, and so I withheld 20\% of each user's items.  They don't report what percent of their data was in fact held out for testing, and presumably different average values there would have an effect. Additionally, with a 20\% holdout split, it's possible that the distribution of the number of artists a user listens to matters. For example, if the metric was easier to hit for users with a lot of items, and if my dataset had a greater number of such power-users, the latent factor model might score  better on my holdout than a similar holdout on a more evenly distributed dataset. 
@@ -310,7 +302,7 @@ This improvement on \citeauthor{4781121}'s results has several potential explana
 
 My implementation is successful, improving dramatically on a popularity benchmark and similarly better than a neighborhood model relative to \citeauthor{4781121}. 
 
-\section{Acknowledgements}
+\section{Acknowledgments}
 I consulted Professor Landi during office hours for assistance in several dimensions: phrasing, citing, proof construction, and expertise in the map of the literature. 
 AI: I treated AI like I might a professor during office hours while developing my project and code. I wrote all of the core lines of code myself, but solicited help navigating packages like numpy and making an efficient implementation. 
 I used AI to help me make my figures from my data as well. AI helped me with occasional Latex formatting, and occasional but minor clarification questions while I wrote my rough draft, again similar to office hours and intentionally restrained. After I had a rough draft ready I used AI to "tighten things up," to you your language. where it streamlined a proof of mine, helped me reword some explanation, correct some notational mistakes, etc. 
