@@ -96,40 +96,22 @@ Thus $L_k$ is bounded and non-increasing, so it converges as $k \to \infty$ by t
 
 \citeauthor{4781121} omit their work for the results of Propositions \ref{x_simplification} and \ref{y_simplification} but it is useful to understand how each analytical derivative is derived. 
 \begin{prop} \label{x_simplification}
-Let Y be an $m$ by $f$ matrix such that row $i$ is $y_i$. Further let $C^u$ be a $n$ by $n$ diagonal matrix whose diagonal entries are $C^u_{ii} = c_{ui}$. Finally let $p(u)$ be a vector of length $n$ describing user $u$'s preference for each item according to Equation \ref{eq:pref}. 
+Let $Y$ be an $n$ by $f$ matrix such that row $i$ is $y_i$. Further let $C^u$ be a $n$ by $n$ diagonal matrix whose diagonal entries are $C^u_{ii} = c_{ui}$. Finally let $p(u)$ be a vector of length $n$ describing user $u$'s preference for each item according to Equation \ref{eq:pref}. 
 Then the value of $X$ that minimizes $L(X, Y)$ in equation \ref{eq:loss}, holding $Y$ constant, is given by $X^* \in \mathbb{R}^{m \times f}$ such that row $u \in \{1,\dots,m\}$ is given by 
 $x_u = (Y^TC^uY + \lambda I)^{-1}Y^TC^up(u)$.
 \end{prop}
 \begin{proof}
+  Only the terms of $L$ that involve $x_u$ depend on $x_u$, so
   \begin{equation*}
-    \frac{\partial L}{\partial x_k} = \frac{\partial L}{\partial x_k}\sum_{u}\sum_{i}\left[c_{ui}(p_{ui}- x_u^Ty_i)^2\right] + \frac{\partial L}{\partial x_k}\lambda {\left[\sum_u||x_u||^2 + \sum_i||y_i||^2 \right]}
+    \frac{\partial L}{\partial x_u} = \sum_{i}2c_{ui}\left(x_u^Ty_i - p_{ui}\right)y_i + 2\lambda x_u,
   \end{equation*}
+  using $\frac{\partial}{\partial x_u}\left(p_{ui} - x_u^Ty_i\right)^2 = -2\left(p_{ui} - x_u^Ty_i\right)y_i$ and $\frac{\partial}{\partial x_u}\|x_u\|_2^2 = 2x_u$ (recall $\|x_u\|_2^2 = x_u^Tx_u = \sum_{j=1}^{f}(x_u)_j^2$). Setting this gradient to zero, dividing by 2, and using $(x_u^Ty_i)\,y_i = y_iy_i^Tx_u$,
   \begin{equation*}
-    \frac{\partial L}{\partial x_k} = \sum_{u}\sum_{i}\frac{\partial L}{\partial x_k}\left[c_{ui}(p_{ui}- x_u^Ty_i)^2\right] + \lambda {\left[\sum_u \frac{\partial L}{\partial x_k}||x_u||^2 + \sum_i \frac{\partial L}{\partial x_k}||y_i||^2 \right]}
+    \sum_{i}c_{ui}\,y_iy_i^Tx_u + \lambda x_u = \sum_{i}c_{ui}p_{ui}\,y_i .
   \end{equation*}
-  Observe that $x_u^Ty_i = y^T_i x_u$, so $\frac{\partial}{\partial x_k} x_k^Ty_i = y^i_t$. 
-  Additionally, recall that for $x_k \in \mathbb{R}^f$, \[||x_k||_2^2 = x_k^tx_k = \displaystyle \sum_f{{x_k}_f^2}\] Thus $\frac{\partial}{\partial x_k} ||x_k||_2^2 = \sum{}$
-  \todo{have ai clean up the messed up x and u s here}
+  In matrix form, $\sum_i c_{ui}y_iy_i^T = Y^TC^uY$ and $\sum_i c_{ui}p_{ui}y_i = Y^TC^up(u)$, so
   \begin{equation*}
-    \frac{\partial L}{\partial x_k} = \sum_{i}\left[2c_{ui}(p_{ui}- x_u^Ty_i)(-y^T_i)\right] + \lambda {2x_k}
-  \end{equation*}
-  \begin{equation*}
-    \frac{\partial L}{\partial x_k} = 2\sum_{i}\left[c_{ui}p_{ui}(-y_i^T)\right] - 2\sum_{i}\left[ c_{ui}x_u^Ty_i)(-y^T_i)\right] + \lambda {2x_k}
-  \end{equation*}
-  \begin{equation*}
-    0 = -\sum_{i}c_{ui}p_{ui}y_i^T + \sum_{i}\left[ c_{ui}x_u^Ty_iy^T_i\right] + \lambda {x_k}
-  \end{equation*}
-  \begin{equation*}
-    0 = \sum_{i}c_{ui}p_{ui}y_i^T - \sum_{i}\left[ c_{ui}y_ix_u^Ty^T_i\right] + \lambda {x_k}
-  \end{equation*} % TODO: start make the above ones match the x and y flip
-  \begin{equation*}
-    0 = -Y^TC^uYp(u) + Y^TC^uYx_k  + \lambda {x_k}
-  \end{equation*}
-  \begin{equation*}
-    Y^TC^uYx_k  + \lambda {x_k} = Y^TC^uYp(u)
-  \end{equation*}
-  \begin{equation*}
-    (Y^TC^uY + \lambda) {x_k} = Y^TC^uYp(u)
+    (Y^TC^uY + \lambda I)\,x_u = Y^TC^up(u).
   \end{equation*}
   And the result follows:
   \begin{equation}
@@ -138,9 +120,9 @@ $x_u = (Y^TC^uY + \lambda I)^{-1}Y^TC^up(u)$.
   Finally, this critical point is a minimum: as a function of $x_u$ alone, each term $c_{ui}(p_{ui}-x_u^Ty_i)^2$ is a nonnegative multiple of the square of an affine function, hence convex, and $\lambda\|x_u\|^2$ is strictly convex, so $L$ is strictly convex (concave up) in $x_u$ and its unique critical point is the global minimum in $x_u$.
 \end{proof}
 \begin{prop} \label{y_simplification}
-  Let X be an $n$ by $f$ matrix such that row $i$ is $y_i$. Further let $C^i$ be a $m$ by $m$ diagonal matrix with $C^i_{uu} = c_{ui}$. Finally let $p(i)$ be a vector of length $m$ that contains every user preferences for item $i$ Then
+  Let $X$ be an $m$ by $f$ matrix such that row $u$ is $x_u$. Further let $C^i$ be a $m$ by $m$ diagonal matrix with $C^i_{uu} = c_{ui}$. Finally let $p(i)$ be a vector of length $m$ that contains every user preferences for item $i$ Then
   \begin{equation*}
-    y_i = (X^TC^iX + \lambda I)^{-1}X^TC^up(i). \label{eq:yi}
+    y_i = (X^TC^iX + \lambda I)^{-1}X^TC^ip(i).
   \end{equation*}
 \end{prop}
 I omit the proof but it has the same structure as that of Proposition \ref{x_simplification}.
@@ -165,10 +147,10 @@ Letting $N$ be the total number of $r_{ui} > 0$, it is clear that finding all th
 Thus one iteration of ALS is linear in the data. This is a fairly impressive contribution by \citeauthor{4781121}, and it may be why their paper has over 5000 citations at this point. 
 
 \begin{prop} \label{prop:Cholesky}
-  The matrix $A = X^TC^iX + \lambda I$ is singular positive definite for every value of $X$ used in the assembly of this paper. 
+  The matrix $A = X^TC^iX + \lambda I$ is symmetric positive definite for every value of $X$ used in the assembly of this paper. 
 \end{prop}
 \begin{proof}
-  My ALS implementation ran without error when I called Cholesky solve on equations in the form of equation \ref{eqAxb}
+  My ALS implementation ran without error when I called Cholesky solve on equations in the form of equation \ref{eq:xu}
 \end{proof}
 
 \section{Methodology}
