@@ -73,7 +73,7 @@ Setting \[\frac{\partial L(X, Y^{(k)})}{\partial x_v}  = 0\] for all $v \in \{1,
 \[\frac{\partial L(X^{(k+1)}, Y)}{\partial y_j}  = 0\] for all $j \in \{1,\dots,n\}$ and solving for each $y_j$ yields $Y^{(k+1)}$. Alternating between each set of inputs and solving the smaller least-squares optimization is where ALS gets its name. 
 
 \subsection{Convergence of ALS}
-It turns out that this method guarantees convergence to a stationary point, if not a global minimum.
+It turns out that the loss values produced by this method converge, though not necessarily to a global minimum.
 \begin{prop}
   Assuming the functional forms of the values for c and p chosen in this paper, the sequence $L_k = \left\{L(X^{(k)}, Y^{(k)})\right\}_{k=1}^\infty$ converges. 
 \end{prop}
