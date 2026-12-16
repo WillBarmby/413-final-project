@@ -1,6 +1,18 @@
 \documentclass[12pt]{article}
 \usepackage{styling}
 \usepackage{todonotes}
+\usepackage{xcolor}
+\usepackage{listings}
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!50!black},
+  breaklines=true, columns=fullflexible, showstringspaces=false,
+  numbers=left, numberstyle=\tiny\color{gray}, xleftmargin=2em,
+  frame=single, rulecolor=\color{black!30}
+}
 \title{Alternating Least Squares on Last.fm Data: Which Algorithm Beats the Others on Beats?}
 \author{Will Barmby}
 \date{\today}
@@ -65,7 +77,7 @@ Setting \[\frac{\partial L(X, Y^{(k)})}{\partial x_v}  = 0\] for all $v \in \{1,
 It turns out that this method guarantees convergence to a stationary point, if not a global minimum.
 \begin{prop}
   Assuming the functional forms of the values for c and p chosen in this paper, 
-  $L_k = \left\{L(X^{(k)}, Y^{(k)})\right\}_{k=1}^\infty$
+  $L_k = \left\{L(X^{(k)}, Y^{(k)})\right\}_{k=1}^\infty$ \todo{Will: state the conclusion}
 \end{prop}
 \begin{proof}
 As noted above, $X = X^{(k+1)}$ is the optimally minimizing input of 
@@ -124,7 +136,8 @@ $x_u = (Y^TC^uY + \lambda I)^{-1}Y^TC^up(u)$.
   And the result follows:
   \begin{equation}
   x_u = (Y^TC^uY + \lambda I)^{-1}Y^TC^up(u)
-  \end{equation} \todo{I need to show that this is the min and not max}
+  \end{equation}
+  Finally, this critical point is a minimum: as a function of $x_u$ alone, each term $c_{ui}(p_{ui}-x_u^Ty_i)^2$ is a nonnegative multiple of the square of an affine function, hence convex, and $\lambda\|x_u\|^2$ is strictly convex, so $L$ is strictly convex (concave up) in $x_u$ and its unique critical point is the global minimum in $x_u$.
 \end{proof}
 \begin{prop} \label{y_simplification}
   Let X be an $n$ by $f$ matrix such that row $i$ is $y_i$. Further let $C^i$ be a $m$ by $m$ diagonal matrix with $C^i_{uu} = c_{u,i}$. Finally let $p(i)$ be a vector of length $m$ that contains every user preferences for item $i$ Then
@@ -165,15 +178,13 @@ Now that the underlying math is clear, I will describe how I implemented a laten
 \subsection{Data Cleaning}
 Beginnning with the download from \cite{celma2010lastfm360k}, I removed any artists with fewer than 20 listeners, then removed any listeners with fewer than 10 artists. Artists with very few listeners were unlikely to be recommended to anyone anyway, and predictions users with a low artist-count would be substantially poorer for collaborative filtering models. After cleaning, roughly 95\% of user-artist pairs remained from the initial dataset, while the number of artist shrank from ~293,000 to ~46,000. This represents a large improvement in efficiency for relatively little predictive cost. I then split the data into a training and test split, witholding $20\%$ of the rows for each user for testing. No method of splitting the data into testing and training would have been perfect but this struck me as reasonable. \todo{I assume I should tighten wording}
 \subsection{Parameter Tuning}  \label{sec:param_tuning}
-I tuned the parameters $\alpha, \epsilon$, and $\lambda$, by randomly varying each within a log-something
- \todo{remember the word} 
-range, and running my ALS implementation on each set. Had any sweep shown the best value to be on the end of one of my ranges, I would have expanded the range. I held the number of latent factors $f$ constant at $50$ for tuning, and limited each run to $15$ iterations for the sake of time. I monitored the relative change 
+I tuned the parameters $\alpha$, $\epsilon$, and $\lambda$ by random search. For each trial I drew every parameter log-uniformly from the ranges in \cref{tab:search-ranges} (so its base-10 logarithm is uniform), and ran my ALS implementation on the resulting set. Had any sweep shown the best value to be on the end of one of my ranges, I would have expanded the range. I held the number of latent factors $f$ constant at $50$ for tuning, and limited each run to $15$ iterations for the sake of time. I monitored the relative change 
 $\|X^{k}-X^{k-1}\|_F/\|X^{k}\|_F$, likewise for $Y^k$. By iteration 15 \todo{text}
 
 To maintain a clean separation between my final test results and tuning, I sampled my data for tuning from the training data, leaving the test untouched. In order to process 35 sweeps efficiently I restricted the data to $20\%$ of the training-users, and tested on an $80/20$ split within that subset. To make up for this time tradeoff, I selected the best (according to my scoring metric below) 3 sets of parameters values from the list of 35 and trained/tested them on and $80/20$ split of the training data (again leaving the final testing data alone).
 I initially ran 20 seeded random sweeps, but the generated values for $\lambda$ fell only within the lower region of the range I had set. As a consequence I ran 15 more sweeps with a different randomm seed, and I restricted $\lambda$ to the higher part of my initial range concentrated the ranges for $\alpha$ and $\epsilon$ had done better on the first 20 sweeps.
 
-I compared these on the  test data
+I compared these on a validation split carved out of the training data, leaving the test data untouched.
 \begin{table}[h]
   \centering
   \begin{tabular}{lcc}
@@ -195,7 +206,7 @@ Having tuned my values for $\alpha$, $\lambda$, and $\epsilon$, I trained and te
 These runs were done on the full test/training split, since f values can be more sensitive to more data. The consequence of this is a modest amount of leakage, but the results shown in Figure \ref{fig:factors} are dramatic enough to suggest that I would have found $f = 50$ to be optimal from a large subset of the training set as well. 
 
 \section{Evaluation and Results} \label{sec:eval_results}
-My implementation for the ALS algorithm can be viewed in the Appendix \todo{can I cite it?/link}. The rest of my code is on GitHub \parencite{Barmby2026}.
+My implementation of ALS is listed in \cref{app:impl}. The rest of my code, including the popularity and neighborhood models, is on GitHub \parencite{Barmby2026}.
 
 I employed the same percentile ranking metric as Hu et al in order to score my model:
 \begin{equation}
@@ -222,7 +233,7 @@ The best set of parameter values from tuning were:
   \caption{Final parameters. Validation expected percentile rank across tuning runs: 1.93--5.13\%.}
   \label{tab:final-params}
 \end{table}
-As show in Table \ref{tab:models}, these parameters gave a model that scored \todo{insert the val I 1.21?} on the test set. The next two best performing models 
+As shown in \cref{tab:models}, these parameters gave a model with an expected percentile rank of 1.21\% on the test set. The next two best performing models \todo{Will: finish this sentence}
 \todo{AI: change this to lay flat (flip) unless that looks wonky}
 
 \begin{figure}[htbp]
@@ -295,10 +306,10 @@ Table \ref{tab:models} details the performance of each model I ran on my test se
 % good candidate on which to implement Hu et al.’s model, as my results in Section 5 confirm.
 \citeauthor{4781121} employ a latent factor model to make predictions that outperform a popularity-based benchmark and a CF-alternative. They cleverly designed the preference and confidence components of their model to both create a proxy for negative feedback and to create enough sparsity in the matrices used in computation to achieve a model training time that is linear in their training data. My implementation identifies similar results with some particularities to my personal setup. 
 \appendix
-\section{Implementation}
-My full implementation is available on GitHub \cite{Barmby2026}. The implementations for the popularity and neighborhood models match the exposition above, with any efficiencies taken to speed up computation described in comments.  Below is the code for my alternating least squares implementation for the latent factor model. It takes as its inputs the $m$ by $n$ matrix $R$ containing the $r_{u,i}$ pairs. Each step is commented for clarity: 
-\todo{Have Claude change this to listings package for coloring}
-\begin{verbatim}
+\section{Implementation}\label{app:impl}
+My full implementation is available on GitHub \parencite{Barmby2026}. The implementations for the popularity and neighborhood models match the exposition above, with any efficiencies taken to speed up computation described in comments.  Below is the code for my alternating least squares implementation for the latent factor model. It takes as its inputs the $m$ by $n$ matrix $R$ containing the $r_{u,i}$ pairs. Each step is commented for clarity: 
+\begin{singlespace}
+\begin{lstlisting}
 import time
 
 import numpy as np
@@ -385,7 +396,8 @@ def run_als(
         print(f"Change in X: {dX:.6f}, Change in Y: {dY:.6f}")
         print(f"Time for iteration {k + 1}: {time.time() - t0:.2f} seconds")
     return X, Y
-\end{verbatim}
+\end{lstlisting}
+\end{singlespace}
 \clearpage
 \printbibliography
 \end{document}
