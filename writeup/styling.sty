@@ -1,0 +1,22 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{styling}
+
+% 1-inch margins, double spacing, page numbers at the bottom
+\RequirePackage[margin=1in]{geometry}
+\RequirePackage{setspace}
+\doublespacing
+\pagestyle{plain}
+
+\RequirePackage{amsthm, amsmath,amssymb,mathtools,graphicx,booktabs,enumitem}
+
+% Captions read "Table 1: ..." / "Figure 1: ..."; put \caption below the content
+\RequirePackage[labelsep=colon]{caption}
+
+% APA bibliography
+\RequirePackage[american]{babel}
+\RequirePackage{csquotes}
+\RequirePackage[style=apa,backend=biber]{biblatex}
+
+\RequirePackage[hidelinks]{hyperref}
+% noabbrev: "Figure 1" rather than "Fig. 1"
+\RequirePackage[capitalise,noabbrev]{cleveref}
