@@ -263,7 +263,14 @@ The model's prediction for user $u$ liking item $i$ is then given by
 \begin{equation}
   \hat p_{ui} = \sum_{j}s_{ij}r_{uj}
 \end{equation}
-The primary reason not to use this model is the sheer amount of time it takes to generate predictions. See fig \todo{make a time figure}
+The primary reason not to use this model is the sheer amount of time it takes to generate predictions. \Cref{fig:timing} compares the time each model took to fit and to be evaluated on the test set.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{../results/figures/model_timing.png}
+  \caption{Fit and evaluation time by model on the full training and test data (log scale). Evaluation time includes scoring every item for every test user and computing the percentile rank, so the popularity model's 228 seconds is the ranking overhead shared by all three models.}
+  \label{fig:timing}
+\end{figure}
 
 \subsection{Comparison to Hu et al}
 Table \ref{tab:models} details the performance of each model I ran on my test set. \textcite{4781121}'s results are in Table \ref{tab:models-paper}. These results are not directly comparable for a few reasons: The nature of their dataset allows them to split between training and testing temporally, i.e. they predict the cleaner 
