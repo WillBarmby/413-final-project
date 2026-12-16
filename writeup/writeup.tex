@@ -25,43 +25,43 @@
 \listoftodos
 \clearpage
 \section{Introduction}
-Recommendation systems abound in modern digital life. Whether you shop for pencils on Amazon, let YouTube autoplay take over after watching the latest 3Blue1Brown video, or scroll GoodReads to find an engaging math textbook, a recommendation algorithm sits ready to suggest your next great consummable. There are many different kinds of recommendation algorithms, but they all face the same problem: how to deliver quality recommendations efficiently at scale. Interested in exploring a model with some bearing on the topics we have covered in class, I selected the well-cited paper "Collaborative Filtering for Implicit Feedback Datasets" by Hu, Korin, and Volinsky, for further exploration. 
+Recommendation systems abound in modern digital life. Whether you shop for pencils on Amazon, let YouTube autoplay take over after watching the latest 3Blue1Brown video, or scroll GoodReads to find an engaging math textbook, a recommendation algorithm sits ready to suggest your next great consumable. There are many different kinds of recommendation algorithms, but they all face the same problem: how to deliver quality recommendations efficiently at scale. Interested in exploring a model with some bearing on the topics we have covered in class, I selected the well-cited paper "Collaborative Filtering for Implicit Feedback Datasets" by Hu, Koren, and Volinsky, for further exploration. 
 
 To fully understand their setup, I asked: 1. What methods do they employ to generate recommendations? 2. How do they exploit the features of their dataset to achieve good recommendations at scale? 3. Can I replicate their methods on a similar dataset and achieve similar results? For replication I selected the Last.fm 360k dataset. First parsed through the Last.fm API by \citeauthor{celma2010lastfm360k} in 2008, this dataset includes the number of times ~360k users listened to ~290k different artists \cite{celma2010lastfm360k}. For reasons I will discuss, Last.fm 360k is good candidate on which to implement \citeauthor{4781121}'s model, as my results in Section \ref{sec:eval_results} confirm. 
 
 \section{Background}
 
-The quality of a recommender turns in large part on the quality of its input data, which often take the form of feedback from the user who is being served recommendations by the algorithm. There are two kinds of feedback a user can give about an item they have used or consumed: explicit or implicit. Feedback is explicit whenever user affirmatively expresses their preference for an item: e.g. liking a video on YouTube, rating a product on Amazon five stars, etc. In contrast, implicit feedback must be collected by observing a user's behavior, e.g. a user watching a tv show several times (as in \cite{4781121}. This behavior \textit{implies} that a user enjoys a show, but the user has not explicitly affirmed that they do. Before \textcite{4781121}, the recommendation algorithm literature primarily focused on explicit feedback algorithms such as Netflix's .... \todo{find this text}. However implicit feedback is clearly much more ubiquitous, since users are often reticent to affirmatively approve or disapprove of a product. No matter how hard companies try, I for one nearly always skip the "how did we do?" questionnaires on digital products I consume, and  I have never to my best recollection logged a review on Amazon, despite enjoying many Amazon purchases. Additionally, since implicit feedback is inferred from user behavior it merely requires user-observation, which is fairly straightforward in digital recommendation contexts. 
+The quality of a recommender turns in large part on the quality of its input data, which often take the form of feedback from the user who is being served recommendations by the algorithm. There are two kinds of feedback a user can give about an item they have used or consumed: explicit or implicit. Feedback is explicit whenever user affirmatively expresses their preference for an item: e.g. liking a video on YouTube, rating a product on Amazon five stars, etc. In contrast, implicit feedback must be collected by observing a user's behavior, e.g. a user watching a tv show several times (as in \parencite{4781121}). This behavior \textit{implies} that a user enjoys a show, but the user has not explicitly affirmed that they do. Before \textcite{4781121}, the recommendation algorithm literature primarily focused on explicit feedback algorithms such as Netflix's .... \todo{find this text}. However implicit feedback is clearly much more ubiquitous, since users are often reticent to affirmatively approve or disapprove of a product. No matter how hard companies try, I for one nearly always skip the "how did we do?" questionnaires on digital products I consume, and  I have never to my best recollection logged a review on Amazon, despite enjoying many Amazon purchases. Additionally, since implicit feedback is inferred from user behavior it merely requires user-observation, which is fairly straightforward in digital recommendation contexts. 
 
 Implicit feedback is not without its difficulties, though; \cite{4781121} present four. First, \todo{list 4 difficulties with IF}
 \begin{enumerate}
   \item is the absence of a listen evidence that a user did not like an artist or that they merely had not encountered the artist?
 \end{enumerate}
 
-It is now clear what is meant by implicit feedback—what of "collaborative filtering?" Collaborative filtering (CF) approaches use user-item iteraction information from multiple and items at once to determine predictions for any given user. As suggested by the title of \citeauthor{4781121}'s paper, theirs is one such model. This is in contrast to a content-based recommendation approach, wherein certain facts about a user and/or item determine what item recommendations the user receives. The introduction of a new user highlights the distinction betweeen the two approaches: provided you have some information about the user, a content-based approach would instantly be able to make recommendations to the user. In contrast a CF model would need several user-item interactions specific to this new user before it would be able to generate predictions for them. CF models make up for this by being more accurate in general, but the tradeoffs between the two approaches are real and circumstance dependent. In this paper, following \citeauthor{4781121}, I restrict my analysis to a version of their CF model as well as one of their comparison CF models (along with a popularity-based benchmark).
+It is now clear what is meant by implicit feedback—what of "collaborative filtering?" Collaborative filtering (CF) approaches use user-item interaction information from multiple and items at once to determine predictions for any given user. As suggested by the title of \citeauthor{4781121}'s paper, theirs is one such model. This is in contrast to a content-based recommendation approach, wherein certain facts about a user and/or item determine what item recommendations the user receives. The introduction of a new user highlights the distinction between the two approaches: provided you have some information about the user, a content-based approach would instantly be able to make recommendations to the user. In contrast a CF model would need several user-item interactions specific to this new user before it would be able to generate predictions for them. CF models make up for this by being more accurate in general, but the tradeoffs between the two approaches are real and circumstance dependent. In this paper, following \citeauthor{4781121}, I restrict my analysis to a version of their CF model as well as one of their comparison CF models (along with a popularity-based benchmark).
 \section{Mathematical Core}
 My model falls within a subset of CF models: latent factor models. 
 These assume that every user's taste and every item's qualities can be described by $f \in \mathbb{N}$ latent (nonexplicit) factors. In my paper a user is a listener and an item is a music artist, so an example factor might be the "pop-iness" of an artist's style. However, it is important to note that the factors are determined inside the model and never assigned any particular meaning. 
 
 Let $m$ be the number of users and $n$ the number of items. My model takes in a matrix $R \in \mathbb{R}^{m \times n}$, where $R_{ui}$ is the number of times we observe user $u$ interacting with item $i$, i.e. the number of times $u$ played $i$.  How should these observations be interpreted to model user-item preferences? Because of the no-negative feedback issue explained above \todo{don't forgor to explain},\citeauthor{4781121} suggest parsing each user-item observation count into two separate measures: preference and confidence, i.e., whether or not the $u$ likes $i$, and how confident the model is in this prediction. 
 
-This setup allows us to handle the problem of inferring negative user preferences:  Rather than discard all user-item where $r{u,i} = 0$, a preference function can infer that user $u$ does not like item $i$, but a confidence function attaches the lowest possible confidence to that negative preference. The confidence function ought to have one other feature: it should be strictly increasing in its $r_{u,i}$ inputs, i.e. more observations should make the model more confident in its preference.
-Following Hue et al, I select a binary preference function 
+This setup allows us to handle the problem of inferring negative user preferences:  Rather than discard all user-item where $r_{ui} = 0$, a preference function can infer that user $u$ does not like item $i$, but a confidence function attaches the lowest possible confidence to that negative preference. The confidence function ought to have one other feature: it should be strictly increasing in its $r_{ui}$ inputs, i.e. more observations should make the model more confident in its preference.
+Following Hu et al., I select a binary preference function 
 \begin{equation}
-  p_{u,i} = \begin{cases} 0 & r_{ui} = 0 \\ 1  & r_{ui} > 0 \end{cases}, \label{eq:pref}
+  p_{ui} = \begin{cases} 0 & r_{ui} = 0 \\ 1  & r_{ui} > 0 \end{cases}, \label{eq:pref}
 \end{equation}
-Thus $p_{u,i} = 1$ implies that $u$ likes $i$, and $p_{u,i} = 0$ implies $u$ does not.
+Thus $p_{ui} = 1$ implies that $u$ likes $i$, and $p_{ui} = 0$ implies $u$ does not.
 Following the requirements set above, I define
 \begin{equation}
-  c_{u,i} =  1 + \alpha \log\left[{1 + \frac{r_{ui}}{\epsilon}}\right], \label{eq:confidence}
+  c_{ui} =  1 + \alpha \log\left[{1 + \frac{r_{ui}}{\epsilon}}\right], \label{eq:confidence}
 \end{equation}
 where $\alpha$ and $\epsilon$ are parameters to determine (see Section \ref{sec:param_tuning}).
-Observe that $r_{u,i} = 0 $ implies $c_{u,i} = 1$, the lowest possible value for $c_{u,i}$, as desired. 
+Observe that $r_{ui} = 0 $ implies $c_{ui} = 1$, the lowest possible value for $c_{ui}$, as desired. 
 
 \subsection{Alternating Least Squares}
-With $m$ users and $n$ items, user-item preferences can be described in a matrix $P \in \mathbb{R}^{m \times n}$ such that $P_{u,i} = p_{u,i}$. By construction, a latent factor model assumes that $P \approx XY^T$, where $X \in \mathbb{R}^{m \times f}$ is a matrix where every row $x_u$ is list of $f$ latent factors for user $u$, and similarly $Y\in \mathbb{R}^{n \times f}$. Equivalently, $x_u^T \dot y_i \approx p_{ui}$, where $x_u$ is the row of $X$ containing $u$'s latent factors and $y_i$ is the row of $Y$ containing item $i$'s latent factors. 
+With $m$ users and $n$ items, user-item preferences can be described in a matrix $P \in \mathbb{R}^{m \times n}$ such that $P_{u,i} = p_{ui}$. By construction, a latent factor model assumes that $P \approx XY^T$, where $X \in \mathbb{R}^{m \times f}$ is a matrix where every row $x_u$ is list of $f$ latent factors for user $u$, and similarly $Y\in \mathbb{R}^{n \times f}$. Equivalently, $x_u^T y_i \approx p_{ui}$, where $x_u$ is the row of $X$ containing $u$'s latent factors and $y_i$ is the row of $Y$ containing item $i$'s latent factors. 
 
-To make $x_u^T \dot y_i$ approximate $p_{ui}$ as closely as possible, I minimize a cost function of the form given in \cite{4781121}.
+To make $x_u^T y_i$ approximate $p_{ui}$ as closely as possible, I minimize a cost function of the form given in \cite{4781121}.
 \begin{equation}
   L(X, Y)= \sum_{u}\sum_{i}\left[c_{ui}(p_{ui}- x_u^Ty_i)^2\right] + \lambda {\left[\sum_u||x_u||^2 + \sum_i||y_i||^2 \right]} \label{eq:loss}
 \end{equation}
@@ -69,9 +69,9 @@ The is an adaptation of the usual least squares minimization, with two additions
 
 Minimizing this cost function gives the best values for the latent factors of every user and item, but convergence to a global minimum is not given for nonconvex functions like this one. \todo{cite a source} Instead, I employ an alternating least squares method (following \citeauthor{4781121}).
 
-Observe that fixing $Y$ leaves the loss function quadratic and concave up in with respect to each row of $X$, and vice versa. Thus setting the partial derivative of $L(X,Y)$ with respect to an input $x_v$ or $y_j$ will yield a minimum value of that input, holding all other inputs fixed. 
-Setting \[\frac{\partial L(X, Y^{(k)})}{\partial x_v}  = 0\] for all $v \in \{1, m\}$ and solving for each $x_v$ yields $X^{(k+1)}$. Similarly, setting
-\[\frac{\partial L(X^(k+1), Y)}{\partial y_j}  = 0\] for all $j \in \{1, n\}$ and solving for each $x_n$ yields $Y^{(k+1)}$. Alternating between each set of inputs and solving the smaller least-squares optimization is where ALS gets its name. 
+Observe that fixing $Y$ leaves the loss function quadratic and concave up with respect to each row of $X$, and vice versa. Thus setting the partial derivative of $L(X,Y)$ with respect to an input $x_v$ or $y_j$ will yield a minimum value of that input, holding all other inputs fixed. 
+Setting \[\frac{\partial L(X, Y^{(k)})}{\partial x_v}  = 0\] for all $v \in \{1,\dots,m\}$ and solving for each $x_v$ yields $X^{(k+1)}$. Similarly, setting
+\[\frac{\partial L(X^{(k+1)}, Y)}{\partial y_j}  = 0\] for all $j \in \{1,\dots,n\}$ and solving for each $y_j$ yields $Y^{(k+1)}$. Alternating between each set of inputs and solving the smaller least-squares optimization is where ALS gets its name. 
 
 \subsection{Convergence of ALS}
 It turns out that this method guarantees convergence to a stationary point, if not a global minimum.
@@ -99,7 +99,7 @@ Thus $L_k$ is bounded and non-increasing, so it converges as $k \to \infty$ by t
 \citeauthor{4781121} omit their work for the results of Propositions \ref{x_simplification} and \ref{y_simplification} but it is useful to understand how each analytical derivative is derived. 
 \begin{prop} \label{x_simplification}
 Let Y be an $m$ by $f$ matrix such that row $i$ is $y_i$. Further let $C^u$ be a $n$ by $n$ diagonal matrix whose diagonal entries are $C^u_{ii} = c_{ui}$. Finally let $p(u)$ be a vector of length $n$ describing user $u$'s preference for each item according to Equation \ref{eq:pref}. 
-Then the value of $X$ that minimizes $L(X, Y)$ in equation \ref{eq:loss}, holding $Y$ constant, is given by $X^* \in \mathbb{R}^{m \times f}$ such that row $u \in \{1, m\}$ is given by 
+Then the value of $X$ that minimizes $L(X, Y)$ in equation \ref{eq:loss}, holding $Y$ constant, is given by $X^* \in \mathbb{R}^{m \times f}$ such that row $u \in \{1,\dots,m\}$ is given by 
 $x_u = (Y^TC^uY + \lambda I)^{-1}Y^TC^up(u)$.
 \end{prop}
 \begin{proof}
@@ -140,7 +140,7 @@ $x_u = (Y^TC^uY + \lambda I)^{-1}Y^TC^up(u)$.
   Finally, this critical point is a minimum: as a function of $x_u$ alone, each term $c_{ui}(p_{ui}-x_u^Ty_i)^2$ is a nonnegative multiple of the square of an affine function, hence convex, and $\lambda\|x_u\|^2$ is strictly convex, so $L$ is strictly convex (concave up) in $x_u$ and its unique critical point is the global minimum in $x_u$.
 \end{proof}
 \begin{prop} \label{y_simplification}
-  Let X be an $n$ by $f$ matrix such that row $i$ is $y_i$. Further let $C^i$ be a $m$ by $m$ diagonal matrix with $C^i_{uu} = c_{u,i}$. Finally let $p(i)$ be a vector of length $m$ that contains every user preferences for item $i$ Then
+  Let X be an $n$ by $f$ matrix such that row $i$ is $y_i$. Further let $C^i$ be a $m$ by $m$ diagonal matrix with $C^i_{uu} = c_{ui}$. Finally let $p(i)$ be a vector of length $m$ that contains every user preferences for item $i$ Then
   \begin{equation*}
     y_i = (X^TC^iX + \lambda I)^{-1}X^TC^up(i). \label{eq:yi}
   \end{equation*}
@@ -153,7 +153,7 @@ As shown above every row of the $X$ minimizing $L(X, Y^{(k)})$ can be written as
   x_u = (Y^TC^uY + \lambda I)^{-1}Y^TC^up(u) \label{eq:xu}
 \end{equation}
 Hu et al observe that just the term $Y^TC^uY$ would take $O(f^2n)$ to calculate \textit{for every user} 
-They notice a few effiencies suggested by down $Y^TC^uY = Y^T(I + (C^u - I))Y = Y^TY +l Y(C^u - I)Y$. 
+They notice a few efficiencies suggested by writing $Y^TC^uY = Y^T(I + (C^u - I))Y = Y^TY + Y^T(C^u - I)Y$. 
 First, $Y^TY$ is the same for every $x_v$, so it need only be calculated once per ALS iteration. Second, $C^u - I$ zeros out wherever $C^u_{ii} = c_{ui} = 1$, i.e. whenever $r_{ui} = 0$.
 Thus the $f \times f$ matrix $(Y^TC^uY + \lambda I)$ can be found in linear time to the number of non-zero user item interaction for user $u$ denoted $n_u$. Additionally the component $Y^TC^up(u) = 0$ whenever a user has not interacted with an item. All together then finding the terms matrices in Equation \ref{eq:xu} takes $O(f^2n_u)$.
 Rearranging Equation \ref{eq:xu} such that 
@@ -162,7 +162,7 @@ Rearranging Equation \ref{eq:xu} such that
 \end{equation}
 and noting Proposition \ref{prop:Cholesky}, $x_u$ can be solved for in $O(f^3)$ time \parencite[423]{burdenNumericalAnalysis2016}.
 
-Letting $N_u$ be the total number of $r_{u,i} > 0$, it is clear that finding all the rows of $X$ takes $O(f^2N_u + f^3)$. \citeauthor{4781121} write that the same is true for finding $y_i$ in the second half of each iteration $k$ when $X^{(k+1)}$ is the fixed input. 
+Letting $N$ be the total number of $r_{ui} > 0$, it is clear that finding all the rows of $X$ takes $O(f^2N + f^3m)$. \citeauthor{4781121} write that the same is true for finding $y_i$ in the second half of each iteration $k$ when $X^{(k+1)}$ is the fixed input. 
 
 Thus one iteration of ALS is linear in the data. This is a fairly impressive contribution by \citeauthor{4781121}, and it may be why their paper has over 5000 citations at this point. 
 
@@ -176,13 +176,13 @@ Thus one iteration of ALS is linear in the data. This is a fairly impressive con
 \section{Methodology}
 Now that the underlying math is clear, I will describe how I implemented a latent factor model using ALS in Python. All programs were run on my 2025 M4 Macbook Air, with 10 cores and 32 gigabytes of RAM. To the best of my recollection all of the data displayed below were collected while my laptop was plugged in; earlier in my research I noticed a timing discrepancy between runs where my computer was plugged in and runs where it was not, so I did my best to be consistent. 
 \subsection{Data Cleaning}
-Beginnning with the download from \cite{celma2010lastfm360k}, I removed any artists with fewer than 20 listeners, then removed any listeners with fewer than 10 artists. Artists with very few listeners were unlikely to be recommended to anyone anyway, and predictions users with a low artist-count would be substantially poorer for collaborative filtering models. After cleaning, roughly 95\% of user-artist pairs remained from the initial dataset, while the number of artist shrank from ~293,000 to ~46,000. This represents a large improvement in efficiency for relatively little predictive cost. I then split the data into a training and test split, witholding $20\%$ of the rows for each user for testing. No method of splitting the data into testing and training would have been perfect but this struck me as reasonable. \todo{I assume I should tighten wording}
+Beginning with the download from \cite{celma2010lastfm360k}, I removed any artists with fewer than 20 listeners, then removed any listeners with fewer than 10 artists. Artists with very few listeners were unlikely to be recommended to anyone anyway, and predictions for users with a low artist-count would be substantially poorer for collaborative filtering models. After cleaning, roughly 95\% of user-artist pairs remained from the initial dataset, while the number of artists shrank from ~293,000 to ~46,000. This represents a large improvement in efficiency for relatively little predictive cost. I then split the data into a training and test split, withholding $20\%$ of the rows for each user for testing. No method of splitting the data into testing and training would have been perfect but this struck me as reasonable. \todo{I assume I should tighten wording}
 \subsection{Parameter Tuning}  \label{sec:param_tuning}
 I tuned the parameters $\alpha$, $\epsilon$, and $\lambda$ by random search. For each trial I drew every parameter log-uniformly from the ranges in \cref{tab:search-ranges} (so its base-10 logarithm is uniform), and ran my ALS implementation on the resulting set. Had any sweep shown the best value to be on the end of one of my ranges, I would have expanded the range. I held the number of latent factors $f$ constant at $50$ for tuning, and limited each run to $15$ iterations for the sake of time. I monitored the relative change 
 $\|X^{k}-X^{k-1}\|_F/\|X^{k}\|_F$, likewise for $Y^k$. By iteration 15 \todo{text}
 
 To maintain a clean separation between my final test results and tuning, I sampled my data for tuning from the training data, leaving the test untouched. In order to process 35 sweeps efficiently I restricted the data to $20\%$ of the training-users, and tested on an $80/20$ split within that subset. To make up for this time tradeoff, I selected the best (according to my scoring metric below) 3 sets of parameters values from the list of 35 and trained/tested them on and $80/20$ split of the training data (again leaving the final testing data alone).
-I initially ran 20 seeded random sweeps, but the generated values for $\lambda$ fell only within the lower region of the range I had set. As a consequence I ran 15 more sweeps with a different randomm seed, and I restricted $\lambda$ to the higher part of my initial range concentrated the ranges for $\alpha$ and $\epsilon$ had done better on the first 20 sweeps.
+I initially ran 20 seeded random sweeps, but the generated values for $\lambda$ fell only within the lower region of the range I had set. As a consequence I ran 15 more sweeps with a different random seed, and I restricted $\lambda$ to the higher part of my initial range concentrated the ranges for $\alpha$ and $\epsilon$ had done better on the first 20 sweeps.
 
 I compared these on a validation split carved out of the training data, leaving the test data untouched.
 \begin{table}[h]
@@ -261,7 +261,7 @@ The second comparison is what \citeauthor{4781121} call a neighborhood based mod
 \end{equation}
 The model's prediction for user $u$ liking item $i$ is then given by
 \begin{equation}
-  p_{u,i} = \sum_{i}s_{ij}r_{ui}
+  \hat p_{ui} = \sum_{j}s_{ij}r_{uj}
 \end{equation}
 The primary reason not to use this model is the sheer amount of time it takes to generate predictions. See fig \todo{make a time figure}
 
@@ -307,7 +307,7 @@ Table \ref{tab:models} details the performance of each model I ran on my test se
 \citeauthor{4781121} employ a latent factor model to make predictions that outperform a popularity-based benchmark and a CF-alternative. They cleverly designed the preference and confidence components of their model to both create a proxy for negative feedback and to create enough sparsity in the matrices used in computation to achieve a model training time that is linear in their training data. My implementation identifies similar results with some particularities to my personal setup. 
 \appendix
 \section{Implementation}\label{app:impl}
-My full implementation is available on GitHub \parencite{Barmby2026}. The implementations for the popularity and neighborhood models match the exposition above, with any efficiencies taken to speed up computation described in comments.  Below is the code for my alternating least squares implementation for the latent factor model. It takes as its inputs the $m$ by $n$ matrix $R$ containing the $r_{u,i}$ pairs. Each step is commented for clarity: 
+My full implementation is available on GitHub \parencite{Barmby2026}. The implementations for the popularity and neighborhood models match the exposition above, with any efficiencies taken to speed up computation described in comments.  Below is the code for my alternating least squares implementation for the latent factor model. It takes as its inputs the $m$ by $n$ matrix $R$ containing the $r_{ui}$ pairs. Each step is commented for clarity: 
 \begin{singlespace}
 \begin{lstlisting}
 import time
