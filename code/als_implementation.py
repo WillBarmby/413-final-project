@@ -92,10 +92,19 @@ def run_als(
 
 
 if __name__ == "__main__":
-    train_data = pd.read_parquet("data/train.parquet")
+    from config import tuned_params as p
+
+    train_data = pd.read_parquet("data/prepped/train.parquet")
     m, n = train_data["u"].max() + 1, train_data["i"].max() + 1
     R = build_matrix(train_data, m, n)
     save_npz("data/R.npz", R)
-    X, Y = run_als(R, iterations=40, f=50, alpha=40.0, eps=1, lambda_=0.1)
+    X, Y = run_als(
+        R,
+        iterations=p["iterations"],
+        f=p["f"],
+        alpha=p["alpha"],
+        eps=p["eps"],
+        lambda_=p["lamda"],
+    )
     np.save("data/X.npy", X)
     np.save("data/Y.npy", Y)

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from main import build_matrix
+from als_implementation import build_matrix
 from recommender import ALSRecommender
 from utils import percentile_rank
 

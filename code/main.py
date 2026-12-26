@@ -1,4 +1,3 @@
-# make_subset.py
 import os
 import time
 
@@ -15,9 +14,6 @@ if __name__ == "__main__":
     except FileNotFoundError:
         raise SystemExit("Run load_and_clean.py to get the data ready first")
 
-    # train, test = make_train_split(df, split=0.2)
-    # test.to_parquet("data/test.parquet", index=False)
-    # train.to_parquet("data/train.parquet", index=False)
     train = pd.read_parquet("data/prepped/train.parquet")
     test = pd.read_parquet("data/prepped/test.parquet")
 

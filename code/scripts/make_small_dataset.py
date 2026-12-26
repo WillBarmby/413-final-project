@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from utils import make_train_split
 
-Path("data/small").mkdir(parents=True, exist_ok=True)
+Path("data/prepped/small").mkdir(parents=True, exist_ok=True)
 
 # It's important that I only pull from the training data so we don't bleed the test.
 df = pd.read_parquet("data/prepped/data.parquet")

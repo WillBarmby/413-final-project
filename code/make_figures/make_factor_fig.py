@@ -17,7 +17,9 @@ if __name__ == "__main__":
         }
     )
 
-    df = pd.read_csv("results/factor_results.csv").sort_values("f")
+    # lambda_factor_results.csv is written by run_factor_diffs.py; the paper uses the tuned lambda.
+    df = pd.read_csv("results/lambda_factor_results.csv")
+    df = df[df["lamda"] == 3.98].sort_values("f")
 
     fig, ax = plt.subplots(figsize=(6.5, 4.0))
     ax.set_xscale("log")

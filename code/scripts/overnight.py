@@ -9,9 +9,8 @@ sys.path.insert(0, "code")
 import numpy as np
 import pandas as pd
 from als_implementation import build_matrix
-from make_train_split import make_train_split
 from recommender import ALSRecommender
-from utils import percentile_rank
+from utils import make_train_split, percentile_rank
 
 COLS = ["trial", "lamda", "alpha", "eps", "f", "iterations", "rank"]
 round2 = Path("results/tuning_2.csv")
@@ -48,9 +47,9 @@ R, R_val = matrices(
 rng = np.random.default_rng(43)
 iterations = 15
 for trial in range(20, 20 + iterations):
-    lamda = 10 ** rng.uniform(0, 2)  # 0.01 to 100
-    alpha = 10 ** rng.uniform(1, 2)  # 1 to 100
-    eps = 10 ** rng.uniform(-1, np.log10(3))  # .1 to 100
+    lamda = 10 ** rng.uniform(0, 2)  # 1 to 100
+    alpha = 10 ** rng.uniform(1, 2)  # 10 to 100
+    eps = 10 ** rng.uniform(-1, np.log10(3))  # 0.1 to 3
     run(trial, lamda, alpha, eps, iterations, R, R_val, round2)
 
 first = pd.read_csv("results/tuning.csv", header=None, names=COLS)

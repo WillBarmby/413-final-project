@@ -68,3 +68,13 @@ def percentile_rank(model, R_test):
         total += plays @ rank
         weight += plays.sum()
     return 100 * total / weight
+
+
+def make_train_split(df: pd.DataFrame, split=0.2):
+    """Hold out `split` of each user's rows for testing. Returns (train, test)."""
+    df["u"] = df["user"].astype("category").cat.codes
+    df["i"] = df["artist"].astype("category").cat.codes
+    df = df.drop(columns=["user"])
+    test = df.groupby("u").sample(frac=split, random_state=42)
+    train = df.drop(test.index)
+    return train, test
