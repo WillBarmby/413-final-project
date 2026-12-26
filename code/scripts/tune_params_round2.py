@@ -1,4 +1,5 @@
-# I ran this file overnight to get my tuning done
+# Tuning round 2 (15 more random trials, narrowed ranges), then a full-training-data
+# rerun of the best 3 parameter sets from both rounds.
 
 import sys
 import traceback

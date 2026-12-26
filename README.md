@@ -17,7 +17,7 @@ for example `PYTHONPATH=code uv run python code/main.py`. The raw data
 | 2. Hold out 20% of each user's rows | `code/scripts/make_train_split.py` | `data/prepped/train.parquet`, `test.parquet` |
 | 3. Small tuning subset (20% of training users) | `code/scripts/make_small_dataset.py` | `data/prepped/small/` |
 | 4. Tuning round 1 (20 random trials) | `code/scripts/tune_params.py` | `results/tuning.csv` |
-| 5. Tuning round 2 and full-data rerun of the best 3 | `code/scripts/overnight.py` | `results/tuning_2.csv`, `results/tuning_full.csv` |
+| 5. Tuning round 2 and full-data rerun of the best 3 | `code/scripts/tune_params_round2.py` | `results/tuning_2.csv`, `results/tuning_full.csv` |
 | 6. Final parameters, copied by hand from the best row of `tuning_full.csv` | `code/config.py` | |
 | 7. ALS, popularity and neighborhood models on the test set | `code/main.py` | `results/fit_and_eval_results.csv` |
 | 8. Sweep over f and lambda | `code/scripts/run_factor_diffs.py` | `results/lambda_factor_results.csv` |
