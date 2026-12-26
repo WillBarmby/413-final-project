@@ -29,7 +29,7 @@ class PopularityRecommender(Recommender):
         self.counts = np.bincount(R.indices, minlength=R.shape[1]).astype(float)
         # Because of how csr stores data, counting R.indices counts
         # how many times each artist has been played by someone.
-        # It is not total plays, it's total listeners.
+        # it's total listeners, not plays.
         return self
 
     def score(self, u):
@@ -57,9 +57,8 @@ class ALSRecommender(Recommender):
         return self
 
     def score(self, u):
-        return (
-            self.X[u] @ self.Y.T
-        )  # This is the dot product of the user latent factors and the item latent factors, giving a score for each item for user u.
+        # This is the dot product of the user latent factors and the item latent factors, giving a score for each item for user u.
+        return self.X[u] @ self.Y.T
 
 
 class KNNRecommender(Recommender):
